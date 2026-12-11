@@ -1,0 +1,10 @@
+# Local agent skills and lockfile
+.agents/
+skills-lock.json
+
+# SwiftPM & Xcode build artifacts
+.build/
+.swiftpm/
+xcuserdata/
+*.xcuserstate
+.DS_Store
