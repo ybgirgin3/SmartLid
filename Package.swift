@@ -16,6 +16,7 @@ let package = Package(
         .target(
             name: "SmartLidCore",
             path: "SmartLid/Core",
+            exclude: ["AGENTS.md"],
             linkerSettings: [
                 .linkedFramework("CoreGraphics"),
                 .linkedFramework("IOKit"),
@@ -26,7 +27,8 @@ let package = Package(
         .testTarget(
             name: "SmartLidTests",
             dependencies: ["SmartLidCore"],
-            path: "SmartLidTests"
+            path: "SmartLidTests",
+            exclude: ["AGENTS.md"]
         )
     ]
 )
