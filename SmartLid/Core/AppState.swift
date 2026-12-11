@@ -130,19 +130,48 @@ public final class AppState {
     }
 
     public func syncFromControllers() {
-        isAutomationEnabled = automationController.isEnabled
-        savedCutoffAngle = automationController.savedCutoffAngle
-        physicalAngle = automationController.latestReading?.angle
-        sensorCapability = sensor.capability
+        let newEnabled = automationController.isEnabled
+        if isAutomationEnabled != newEnabled { isAutomationEnabled = newEnabled }
+
+        let newCutoff = automationController.savedCutoffAngle
+        if savedCutoffAngle != newCutoff { savedCutoffAngle = newCutoff }
+
+        let newAngle = automationController.latestReading?.angle
+        if physicalAngle == nil && newAngle != nil {
+            physicalAngle = newAngle
+        } else if physicalAngle != nil && newAngle == nil {
+            physicalAngle = nil
+        } else if let oldA = physicalAngle, let newA = newAngle, abs(oldA - newA) >= 0.2 {
+            physicalAngle = newA
+        }
+
+        let newCap = sensor.capability
+        if sensorCapability != newCap { sensorCapability = newCap }
+
         let snapshot = safetyCoordinator.lastSnapshot
-        builtinDisplayStatus = snapshot.builtinStatus
-        hasUsableExternalDisplay = snapshot.hasUsableExternalDisplay
-        ownsBuiltinDisable = safetyCoordinator.ownsBuiltinDisable
-        lastConfigurationScope = safetyCoordinator.lastScopeUsed
-        microphoneStatus = microphoneProvider.currentStatus
-        microphoneDetail = microphoneProvider.statusDetail
-        automationPhase = automationController.phase
-        lastErrorMessage = automationController.lastErrorMessage
+        let newDisplayStatus = snapshot.builtinStatus
+        if builtinDisplayStatus != newDisplayStatus { builtinDisplayStatus = newDisplayStatus }
+        if hasUsableExternalDisplay != snapshot.hasUsableExternalDisplay {
+            hasUsableExternalDisplay = snapshot.hasUsableExternalDisplay
+        }
+        if ownsBuiltinDisable != safetyCoordinator.ownsBuiltinDisable {
+            ownsBuiltinDisable = safetyCoordinator.ownsBuiltinDisable
+        }
+        if lastConfigurationScope != safetyCoordinator.lastScopeUsed {
+            lastConfigurationScope = safetyCoordinator.lastScopeUsed
+        }
+        if microphoneStatus != microphoneProvider.currentStatus {
+            microphoneStatus = microphoneProvider.currentStatus
+        }
+        if microphoneDetail != microphoneProvider.statusDetail {
+            microphoneDetail = microphoneProvider.statusDetail
+        }
+        if automationPhase != automationController.phase {
+            automationPhase = automationController.phase
+        }
+        if lastErrorMessage != automationController.lastErrorMessage {
+            lastErrorMessage = automationController.lastErrorMessage
+        }
         onStateDidChange?()
     }
 }

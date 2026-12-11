@@ -2,9 +2,10 @@
 .agents/
 skills-lock.json
 
-# SwiftPM & Xcode build artifacts
+# SwiftPM, Xcode & release artifacts
 .build/
 .swiftpm/
+dist/
 xcuserdata/
 *.xcuserstate
 .DS_Store

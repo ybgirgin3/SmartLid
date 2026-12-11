@@ -8,7 +8,6 @@ public final class IOHIDLidAngleSensor: LidAngleSensorProviding {
     private static let lidSensorProductID = 0x8104
     private static let sensorUsagePage = 0x0020
     private static let orientationUsage = 0x008A
-    private static let reportChangeEpsilon = 0.2
 
     public private(set) var capability: LidSensorCapability = .unavailable(reason: "Sensor not yet probed.")
     public private(set) var currentReading: LidAngleReading?
@@ -21,7 +20,6 @@ public final class IOHIDLidAngleSensor: LidAngleSensorProviding {
     private var pollingTimer: Timer?
     private var pollingMode: SensorPollingMode = .stopped
     private var reportBuffer = [UInt8](repeating: 0, count: 8)
-    private var lastDeliveredAngle: Double?
 
     public init(diagnostics: DiagnosticsRecorder = DiagnosticsRecorder()) {
         self.diagnostics = diagnostics
@@ -123,14 +121,16 @@ public final class IOHIDLidAngleSensor: LidAngleSensorProviding {
         }
 
         // Perform an immediate read so callers get fresh state without waiting a full tick.
-        pollOnce(forceDeliver: true)
+        pollOnce()
 
-        pollingTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.pollOnce(forceDeliver: false)
+                self?.pollOnce()
             }
         }
-        pollingTimer?.tolerance = min(interval * 0.2, 0.05)
+        timer.tolerance = min(interval * 0.2, 0.05)
+        RunLoop.main.add(timer, forMode: .common)
+        pollingTimer = timer
     }
 
     public func readAngleOnce() -> LidAngleReading? {
@@ -145,26 +145,14 @@ public final class IOHIDLidAngleSensor: LidAngleSensorProviding {
         return performRawRead()
     }
 
-    private func pollOnce(forceDeliver: Bool) {
+    private func pollOnce() {
         guard let reading = performRawRead() else {
             onReadFailure?()
             return
         }
 
         currentReading = reading
-        let shouldDeliver: Bool
-        if forceDeliver || lastDeliveredAngle == nil {
-            shouldDeliver = true
-        } else if let prev = lastDeliveredAngle, abs(reading.angle - prev) >= Self.reportChangeEpsilon {
-            shouldDeliver = true
-        } else {
-            shouldDeliver = false
-        }
-
-        if shouldDeliver {
-            lastDeliveredAngle = reading.angle
-            onReading?(reading)
-        }
+        onReading?(reading)
     }
 
     private func performRawRead() -> LidAngleReading? {

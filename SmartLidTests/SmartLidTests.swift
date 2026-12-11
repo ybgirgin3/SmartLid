@@ -477,4 +477,21 @@ struct SmartLidTests {
             Issue.record("Expected error phase when private symbols are missing")
         }
     }
+
+    // 29. Regression: stationary lid after saving a higher cutoff completes debounce on background poll
+    @Test("29. Stationary lid after saving threshold completes debounce without reopening Settings")
+    func stationaryLidAfterSaveCompletesDebounce() {
+        let h = Harness(initialAngle: 41, hasExternalDisplay: true, savedCutoff: 30, automationEnabled: true, debounce: 0.30)
+        h.appState.openSettingsSession()
+        h.appState.draftCutoffAngle = 50
+        #expect(h.appState.saveSettings() == true)
+        #expect(h.sensor.pollingMode == .background)
+        #expect(h.display.disableCalls == 0)
+
+        // Background poll delivers the same stationary angle (41°) 400ms later
+        h.clock.advance(by: 0.40)
+        h.sensor.emit(angle: 41, at: h.clock.current)
+        #expect(h.display.disableCalls == 1)
+        #expect(h.display.currentSnapshot().isBuiltinActive == false)
+    }
 }
